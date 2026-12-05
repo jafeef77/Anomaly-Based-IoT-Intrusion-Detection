@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>🛡️ IDS FOR IoT DEVICES USING LLM</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+    background:#020617;
+    color:white;
+    font-family:Arial, sans-serif;
+    text-align:center;
+    margin:0;
+    padding:20px;
+}
+
+h1{
+    color:#38bdf8;
+}
+
+.container{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+}
+
+.card{
+    background:#0f172a;
+    border:1px solid #334155;
+    border-radius:10px;
+    padding:20px;
+    margin:15px;
+    width:220px;
+    box-shadow:0 0 15px rgba(0,0,0,0.5);
+}
+
+.card h3{
+    color:#94a3b8;
+}
+
+.card p{
+    font-size:24px;
+    font-weight:bold;
+}
+
+.alert{
+    background:#7f1d1d;
+    padding:15px;
+    border-radius:8px;
+    margin:20px auto;
+    max-width:500px;
+    display:none;
+    font-size:20px;
+    font-weight:bold;
+}
+
+.chart-container{
+    width:90%;
+    max-width:1000px;
+    margin:30px auto;
+    background:#0f172a;
+    padding:20px;
+    border-radius:10px;
+    border:1px solid #334155;
+}
+
+canvas{
+    width:100% !important;
+    height:350px !important;
+}
+
+ul{
+    list-style:none;
+    padding:0;
+}
+
+li{
+    background:#0f172a;
+    border:1px solid #334155;
+    margin:8px auto;
+    padding:10px;
+    border-radius:6px;
+    max-width:700px;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<h1>🛡️ IDS FOR IoT DEVICES USING LLM</h1>
+
+
+<!-- ATTACK ALERT -->
+
+<div class="alert" id="alertBox">
+
+🚨 ATTACK DETECTED
+
+</div>
+
+
+<!-- INFORMATION CARDS -->
+
+<div class="container">
+
+
+<div class="card">
+
+<h3>System Status</h3>
+
+<p id="status">Monitoring</p>
+
+</div>
+
+
+<div class="card">
+
+<h3>Packet Rate</h3>
+
+<p id="rate">0 packets/sec</p>
+
+</div>
+
+
+<div class="card">
+
+<h3>Total Packets</h3>
+
+<p id="total">0</p>
+
+</div>
+
+
+<div class="card">
+
+<h3>Threat Level</h3>
+
+<p id="threat">LOW</p>
+
+</div>
+
+
+</div>
+
+
+<!-- GRAPH -->
+
+<h2>📈 Network Packet Flow</h2>
+
+<div class="chart-container">
+
+<canvas id="packetChart"></canvas>
+
+</div>
+
+
+<!-- ATTACK TIMELINE -->
+
+<h2>⚠️ Attack Timeline</h2>
+
+<ul id="timeline">
+
+<li>No attacks detected</li>
+
+</ul>
+
+
+<script>
+
+
+// =====================================================
+// CREATE GRAPH
+// =====================================================
+
+const ctx = document
+    .getElementById("packetChart")
+    .getContext("2d");
+
+
+const chart = new Chart(ctx, {
+
+    type: "line",
+
+    data: {
+
+        labels: [],
+
+        datasets: [{
+
+            label: "Packets per second",
+
+            data: [],
+
+            borderWidth: 3,
+
+            tension: 0.3,
+
+            fill: false,
+
+            pointRadius: 3
+
+        }]
+
+    },
+
+    options: {
+
+        responsive: true,
+
+        maintainAspectRatio: false,
+
+        animation: false,
+
+        scales: {
+
+            x: {
+
+                title: {
+
+                    display: true,
+
+                    text: "Time"
+
+                }
+
+            },
+
+            y: {
+
+                beginAtZero: true,
+
+                title: {
+
+                    display: true,
+
+                    text: "Packets / Second"
+
+                }
+
+            }
+
+        },
+
+        plugins: {
+
+            legend: {
+
+                display: true
+
+            }
+
+        }
+
+    }
+
+});
+
+
+// =====================================================
+// UPDATE DASHBOARD
+// =====================================================
+
+function updateDashboard(){
+
+
+    // ---------------------------------------------
+    // STATUS
+    // ---------------------------------------------
+
+    fetch("/status")
+
+    .then(response => {
+
+        if(!response.ok){
+
+            throw new Error(
+                "Status API error: " + response.status
+            );
+
+        }
+
+        return response.json();
+
+    })
+
+    .then(data => {
+
+        document.getElementById("rate").innerText =
+            data.packet_rate + " packets/sec";
+
+        document.getElementById("total").innerText =
+            data.total_packets;
+
+        document.getElementById("status").innerText =
+            data.attack_status;
+
+
+        // ATTACK DETECTED
+
+        if(data.attack_status !== "Normal Traffic"){
+
+            document.getElementById("alertBox")
+                .style.display = "block";
+
+            document.getElementById("threat")
+                .innerText = "HIGH";
+
+        }
+
+        else{
+
+            document.getElementById("alertBox")
+                .style.display = "none";
+
+            document.getElementById("threat")
+                .innerText = "LOW";
+
+        }
+
+    })
+
+    .catch(error => {
+
+        console.error("Status error:", error);
+
+    });
+
+
+
+    // ---------------------------------------------
+    // GRAPH
+    // ---------------------------------------------
+
+    fetch("/graph")
+
+    .then(response => {
+
+        if(!response.ok){
+
+            throw new Error(
+                "Graph API error: " + response.status
+            );
+
+        }
+
+        return response.json();
+
+    })
+
+    .then(data => {
+
+
+        // Check that backend actually returned data
+
+        if(!data.data || !Array.isArray(data.data)){
+
+            console.error(
+                "Invalid graph data:",
+                data
+            );
+
+            return;
+
+        }
+
+
+        // Create time labels
+
+        const labels = data.data.map(
+            (_, index) => index + 1
+        );
+
+
+        // Update graph
+
+        chart.data.labels = labels;
+
+        chart.data.datasets[0].data = data.data;
+
+        chart.update();
+
+    })
+
+    .catch(error => {
+
+        console.error(
+            "Graph could not be loaded:",
+            error
+        );
+
+    });
+
+
+
+    // ---------------------------------------------
+    // ATTACK TIMELINE
+    // ---------------------------------------------
+
+    fetch("/timeline")
+
+    .then(response => {
+
+        if(!response.ok){
+
+            throw new Error(
+                "Timeline API error: " + response.status
+            );
+
+        }
+
+        return response.json();
+
+    })
+
+    .then(data => {
+
+        const list =
+            document.getElementById("timeline");
+
+        list.innerHTML = "";
+
+
+        if(!data.data || data.data.length === 0){
+
+            list.innerHTML =
+                "<li>No attacks detected</li>";
+
+            return;
+
+        }
+
+
+        data.data.forEach(event => {
+
+            const item =
+                document.createElement("li");
+
+            item.innerText =
+                event.time + " - " + event.attack;
+
+            list.appendChild(item);
+
+        });
+
+    })
+
+    .catch(error => {
+
+        console.error(
+            "Timeline error:",
+            error
+        );
+
+    });
+
+}
+
+
+// =====================================================
+// UPDATE EVERY 2 SECONDS
+// =====================================================
+
+updateDashboard();
+
+setInterval(updateDashboard, 2000);
+
+
+</script>
+
+</body>
+
+</html>

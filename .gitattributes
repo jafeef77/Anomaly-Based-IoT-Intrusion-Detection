@@ -1,0 +1,2 @@
+ids_model_v2_onnx/model.onnx filter=lfs diff=lfs merge=lfs -text\n
+*.onnx filter=lfs diff=lfs merge=lfs -text
